@@ -1,43 +1,43 @@
 # DepositOne Wiki
 
-**DepositOne** - full-stack веб-приложение для управления банковскими вкладами. Внутренняя платформа сотрудника банка: учёт вкладчиков, вкладов и договоров, аналитика по портфелю, отчёты по денежным потокам и график возврата средств.
+**DepositOne** is a full-stack application for bank staff to manage depositors, deposits, and contracts, analyze portfolios, report on cash flow, and schedule repayments.
 
-Автор: Богдан Витряк, группа ОКБИ-204Б, Московский Технологический Институт.
+Author: Bogdan Vitriak, group OKBI-204B, Moscow Technology Institute.
 
-## Навигация
+## Navigation
 
-- [Быстрый старт](Getting-Started) - настройка и первый запуск.
-- [Аннотация](Annotation) - идея проекта и что он делает.
-- [Требования](Requirements) - требования задания и их выполнение.
-- [Архитектура](Architecture) - сервисы, слои, шлюз, репликация.
-- [База данных](Database) - схема, нормализация, индексы, репликация.
-- [Справочник API](API-Reference) - все эндпоинты.
-- [Руководство пользователя](User-Guide) - работа с интерфейсом.
+- [Getting started](Getting-Started) – Set up and run the application.
+- [Project overview](Annotation) – Read about the problem and the project.
+- [Requirements](Requirements) – See how the application meets the assignment requirements.
+- [Architecture](Architecture) – Explore services, layers, routing, and replication.
+- [Database](Database) – Review the schema, normalization, indexes, and replication.
+- [API reference](API-Reference) – Browse the application endpoints.
+- [User guide](User-Guide) – Learn the interface and its workflows.
 
-## Технологический стек
+## Technology stack
 
-| Слой | Технологии |
+| Layer | Technologies |
 | --- | --- |
-| Frontend | HTML, CSS, JavaScript, Highcharts |
-| Сервис Core | Python, FastAPI (бизнес-логика) |
-| Сервис Supporting | Python, Flask (API Gateway, отчёты, авторизация) |
-| База данных | PostgreSQL 18, репликация Master-Slave |
-| Авторизация | JWT (HS256) |
-| Доступ к данным | SQL без ORM (psycopg) |
-| Инфраструктура | Docker, Docker Compose, Nginx |
+| Frontend | HTML, CSS, TypeScript, Highcharts |
+| Core service | Python, FastAPI (business logic) |
+| Supporting service | Python, Flask (API gateway, reports, authentication) |
+| Database | PostgreSQL 18 with primary–replica replication |
+| Authentication | JWT (HS256) |
+| Data access | SQL via psycopg |
+| Infrastructure | Docker, Docker Compose, Nginx |
 
-## Возможности
+## Features
 
-- Регистрация и вход сотрудников, защита через JWT.
-- Полный CRUD над вкладчиками, вкладами и договорами.
-- Поиск, фильтрация, сортировка и пагинация на уровне запросов к базе.
-- Автоматический расчёт срока вклада, начисленных и итоговых процентов.
-- Пересчёт сумм в выбранную валюту (USD, EUR, RUB).
-- Аналитическая панель `/dashboard` с диаграммами на Highcharts.
-- Отчёты по денежным потокам и доходности вкладчиков.
-- План возврата с расписанием выплат и приоритетами.
-- Профиль `/<username>` с выпуском нового JWT токена.
-- Публичные страницы `/about` (HTML) и `/api/about` (JSON), эндпоинт хеша `/api/hash/{str}`.
-- Резервные ответы при недоступности базы или сервиса.
+- Staff registration and sign-in with JWT authentication.
+- Create, read, update, and delete depositors, deposits, and contracts.
+- Database-level search, filtering, sorting, and pagination.
+- Automatic calculation of deposit terms, accrued interest, and total interest.
+- Amount conversion to USD, EUR, or RUB.
+- Analytics dashboard at `/dashboard` with Highcharts.
+- Cash flow and depositor returns reports.
+- Repayment plans with schedules and priorities.
+- User profiles at `/<username>` with JWT renewal.
+- Public project information at `/about` (HTML) and `/api/about` (JSON), plus a hashing endpoint at `/api/hash/{str}`.
+- Fallback responses when the database or a service is unavailable.
 
-Дизайн интерфейса опубликован в Figma Community: https://www.figma.com/community/file/1683550893869879528
+The interface design is available in Figma Community. [DepositOne in Figma](https://www.figma.com/community/file/1683550893869879528)

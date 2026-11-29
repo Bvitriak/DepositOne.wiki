@@ -1,115 +1,133 @@
-# Требования и их выполнение
+# Requirements and implementation
 
-Документ сопоставляет требования задания с их реализацией в DepositOne.
+This document maps the assignment requirements to their implementation in DepositOne.
 
-## Инструменты
+## Tools
 
-| Требование | Реализация |
+| Requirement | Implementation |
 | --- | --- |
-| Backend: Python, Flask, FastAPI | Core на FastAPI, Supporting на Flask |
-| Frontend: HTML, CSS, JavaScript | Статические страницы в `frontend/` |
-| База данных: PostgreSQL 18 | Образ `postgres:18` в `docker-compose.yml` |
+| Backend (Python, Flask, FastAPI) | Core uses FastAPI, and Supporting uses Flask |
+| Frontend (HTML, CSS, JavaScript) | Static [frontend pages](https://github.com/Bvitriak/DepositOne/tree/main/frontend) with browser scripts compiled from strict TypeScript |
+| Database (PostgreSQL 18) | The `postgres:18` image in [docker-compose.yml](https://github.com/Bvitriak/DepositOne/blob/main/docker-compose.yml) |
 
-## Функциональные требования
+## Functional requirements
 
-### Web приложение реализует идею из аннотации
+### Web application that implements the project idea
 
-Учёт вкладчиков, вкладов и договоров, аналитика, отчёты и план возврата. Идея описана в [Аннотации](Annotation), сценарии - в [Руководстве пользователя](User-Guide).
+The application tracks depositors, deposits, and contracts and provides
+analytics, reports, and repayment plans. [Project overview](Annotation)
+describes the idea, and [User guide](User-Guide) covers the workflows.
 
-### Регистрация и вход пользователей + JWT
+### User registration and login with JWT
 
-- Регистрация и вход: `backend/supporting/services/auth_service.py`, маршруты `backend/supporting/routes/auth_routes.py`.
-- Выпуск и проверка JWT (HS256, срок 1 час): `backend/supporting/utils/auth.py`, `backend/core/utils/auth.py`.
-- Пароли хранятся в виде bcrypt хеша, открытый пароль не сохраняется.
+- Registration and login are implemented in [auth_service.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/supporting/services/auth_service.py) and exposed through [auth_routes.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/supporting/routes/auth_routes.py).
+- Both services issue or verify `HS256` JWTs with a one-hour lifetime. [supporting/utils/auth.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/supporting/utils/auth.py), [core/utils/auth.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/core/utils/auth.py)
+- The database stores bcrypt password hashes.
 
-### Не менее трёх связанных сущностей, нормализация минимум до 3НФ
+### At least three related entities normalized to third normal form
 
-Главные связанные сущности: `depositors`, `deposits`, `contracts` (плюс справочники `countries`, `currencies` и `users`). Схема приведена к 3НФ. Обоснование - в [Базе данных](Database).
+The main entities are `depositors`, `deposits`, and `contracts`. The schema
+also includes `countries`, `currencies`, and `users`. The schema meets third
+normal form (3NF). [Database](Database) explains the design.
 
-### Резервные ответы при недоступности сервисов
+### Fallback responses when services are unavailable
 
-- База недоступна: `503 {"error": "database unavailable", "fallback": true}` (`backend/core/utils/db.py`, `backend/supporting/utils/db.py`).
-- Необработанная ошибка: `500 {"error": "internal server error", "fallback": true}` (обработчики в `backend/core/main.py` и `backend/supporting/app.py`).
-- Фронтенд показывает резервные состояния (`Service Unavailable`, `N/A`, встроенный текст About).
+- Database unavailable – `503 {"error": "database unavailable", "fallback": true}`. [core/utils/db.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/core/utils/db.py), [supporting/utils/db.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/supporting/utils/db.py)
+- Unhandled error – `500 {"error": "internal server error", "fallback": true}`. [main.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/core/main.py), [app.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/supporting/app.py)
+- The frontend displays fallback states such as `Service Unavailable`, `N/A`, and built-in About text.
 
-### Два сервиса разными фреймворками
+### Two services on different frameworks
 
-1. Core / Business (FastAPI) - бизнес-логика и главные сущности.
-2. Supporting (Flask) - API Gateway для отчётности, аналитики, авторизации и уведомлений в формате JSON.
+1. Core / Business (FastAPI) handles business logic and the main entities.
+2. Supporting (Flask) provides a JSON API gateway for reports, analytics, authentication, and notifications.
 
-Разделение описано в [Архитектуре](Architecture).
+[Architecture](Architecture) describes the service boundaries.
 
-### Поиск, фильтрация, сортировка и пагинация на уровне запросов к БД
+### Search, filters, sorting, and pagination in database queries
 
-Реализовано в репозиториях через `ILIKE`, `WHERE`, белый список `ORDER BY`, `LIMIT`/`OFFSET` и отдельный запрос подсчёта. Примеры - в [Базе данных](Database).
+Repositories use `ILIKE`, `WHERE`, an `ORDER BY` allowlist, `LIMIT` and
+`OFFSET`, and a separate count query. [Database](Database) includes examples.
 
-### Модуль для CRUD операций
+### CRUD module
 
-Полный CRUD для вкладчиков, вкладов и договоров (сервисы и репозитории Core), эндпоинты - в [Справочнике API](API-Reference).
+The Core services and repositories implement full CRUD for depositors,
+deposits, and contracts. [API reference](API-Reference) lists the endpoints.
 
-### Сущность User с полями user_name и password_hash
+### User entity with user_name and password_hash fields
 
-Таблица `users` содержит `username` и `password_hash` (см. [База данных](Database)).
+The `users` table contains `username` and `password_hash`. [Database](Database)
 
-### Защита маршрутов от неавторизованных пользователей
+### Route protection for unauthenticated users
 
-- Supporting - декоратор `token_required`.
-- Core - зависимость `require_user`.
-- Незащищённые: регистрация, вход, сброс пароля, `/api/about`, `/api/hash/{str}`.
+- Supporting uses the `token_required` decorator.
+- Core uses the `require_user` dependency.
+- Registration, login, password reset, `/api/about`, and `/api/hash/{str}` are public routes.
 
-### Запрет ORM, только SQL
+### SQL-only data access
 
-Доступ к данным - только через psycopg с параметризованными SQL запросами. ORM в проекте нет (см. репозитории в `backend/*/repositories`).
+Repositories in `backend/*/repositories` use parameterized SQL queries through psycopg.
+The assignment requires SQL without an ORM.
 
-### Репликация Master-Slave
+### Primary and standby replication
 
-Потоковая физическая репликация PostgreSQL: контейнеры `db` (Master) и `db_replica` (Slave). Скрипты - `database/master/replication.sh` и `database/replica/entrypoint.sh`. Подробно в [Базе данных](Database).
+PostgreSQL uses physical streaming replication from the primary `db` container
+to the standby `db_replica` container. [master/replication.sh](https://github.com/Bvitriak/DepositOne/blob/main/database/master/replication.sh)
+and [replica/entrypoint.sh](https://github.com/Bvitriak/DepositOne/blob/main/database/replica/entrypoint.sh) configure replication.
+[Database](Database) describes the setup.
 
-### Эндпоинт /dashboard с диаграммами на Highcharts
+### Dashboard endpoint with Highcharts charts
 
-Страница `/dashboard` защищена, диаграммы строятся на Highcharts (`frontend/js/dashboard/dashboard.js`, `frontend/pages/dashboard/dashboard.html`).
+The protected `/dashboard` page renders charts with Highcharts.
+[dashboard.ts](https://github.com/Bvitriak/DepositOne/blob/main/frontend/js/dashboard/dashboard.ts), [dashboard.html](https://github.com/Bvitriak/DepositOne/blob/main/frontend/pages/dashboard/dashboard.html)
 
-### Эндпоинт /<username> с информацией и кнопкой обновления токена, защищён
+### Protected user profile with a token renewal button
 
-Маршрут `/<username>` (nginx) отдаёт страницу профиля. Данные - из защищённого `GET /api/profile`, обновление токена - `POST /api/profile/token` по кнопке "Release Token" (`frontend/js/profile/profile.js`).
+Nginx serves the profile page at `/<username>`. The page loads data from the
+protected `GET /api/profile` endpoint. The **Release Token** button calls
+`POST /api/profile/token`. [profile.ts](https://github.com/Bvitriak/DepositOne/blob/main/frontend/js/profile/profile.ts)
 
-### Эндпоинт /about (HTML) и /api/about (JSON) из about.json
+### About endpoints for HTML and JSON
 
-`/about` - HTML страница с кастомным дизайном (`frontend/pages/about/about.html`). `/api/about` - JSON из `backend/supporting/about.json`.
+`/about` serves the custom project description page.
+[about.html](https://github.com/Bvitriak/DepositOne/blob/main/frontend/pages/about/about.html)
 
-### Эндпоинт /api/hash/{str}
+`/api/about` serves JSON from [about.json](https://github.com/Bvitriak/DepositOne/blob/main/backend/supporting/about.json).
+[about_service.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/supporting/services/about_service.py)
 
-Возвращает `{"request": ..., "result": ...}` c SHA-256 хешем (`backend/supporting/services/hash_service.py`).
+### String hashing endpoint
 
-## Задачи FullStack
+`/api/hash/{str}` returns `{"request": ..., "result": ...}` with a SHA-256 hash.
+[hash_service.py](https://github.com/Bvitriak/DepositOne/blob/main/backend/supporting/services/hash_service.py)
 
-| Задача | Где выполнено |
+## Full-stack developer tasks
+
+| Task | Implementation |
 | --- | --- |
-| Пользовательские интерфейсы (HTML, CSS, JS) | `frontend/` |
-| Работа с фреймворками | FastAPI (Core), Flask (Supporting) |
-| Взаимодействие интерфейса с сервером | `frontend/js/shared/request.js`, Nginx |
-| Серверная логика и API | Слои Controllers, Services, Routes |
-| Работа с базами данных | Слой Repositories, `database/init.sql` |
-| Выбор технологического стека | [Аннотация](Annotation) |
-| Проектирование взаимодействия фронт/бэк | [Архитектура](Architecture) |
-| Контроль качества кода во всех слоях | Единый слоистый шаблон, простой код |
+| User interfaces (HTML, CSS, browser scripts) | [frontend/](https://github.com/Bvitriak/DepositOne/tree/main/frontend) |
+| Web frameworks | FastAPI (Core), Flask (Supporting) |
+| Browser and server communication | [js/shared/request.ts](https://github.com/Bvitriak/DepositOne/blob/main/frontend/js/shared/request.ts), Nginx |
+| Server logic and APIs | Controllers, Services, and Routes |
+| Database access | Repositories and [init.sql](https://github.com/Bvitriak/DepositOne/blob/main/database/init.sql) |
+| Technology stack selection | [Project overview](Annotation) |
+| Frontend and backend integration design | [Architecture](Architecture) |
+| Code quality across layers | Shared layered structure and straightforward code |
 
-## Задачи Database Engineer
+## Database engineer tasks
 
-| Задача | Где выполнено |
+| Task | Implementation |
 | --- | --- |
-| Проектирование схемы (нормализация, связи) | [База данных](Database), `database/init.sql` |
-| Сложные запросы, процедуры и триггеры | Функция и триггер проверки возраста, агрегаты отчётов |
-| Оптимизация запросов и индексация | Индексы под сортировку и фильтры |
-| Настройка репликации | Master-Slave, скрипты в `database/` |
+| Schema design, normalization, and relationships | [Database](Database), [init.sql](https://github.com/Bvitriak/DepositOne/blob/main/database/init.sql) |
+| Complex queries, procedures, and triggers | Age validation function and trigger, and report aggregates |
+| Query optimization and indexing | Indexes for sorting and filtering |
+| Replication setup | Primary and standby replication scripts in [database/](https://github.com/Bvitriak/DepositOne/tree/main/database) |
 
-## Организация репозитория и Git
+## Repository organization and Git
 
-| Требование | Реализация |
+| Requirement | Implementation |
 | --- | --- |
-| Ветка `main` с README | Присутствует, README на русском |
-| Ветка `dev` для интеграции | Присутствует |
-| Ветки `feature/<username>/<task-name>` | Например `feature/bvitriak/backend` |
-| Ветки `release/vX.Y` | Формат зафиксирован в CONTRIBUTING |
-| Один коммит = одно логическое изменение | Соблюдается |
-| Формат `<type>: <short description>`, en | Соблюдается (feat, fix, docs, refactor и т.д.) |
+| `main` branch with a README | [English README](https://github.com/Bvitriak/DepositOne/blob/main/README.md) |
+| `dev` branch for integration | The `dev` branch integrates changes |
+| `feature/<username>/<task-name>` branches | Example `feature/bvitriak/backend` |
+| `release/vX.Y` branches | Format documented in [CONTRIBUTING](https://github.com/Bvitriak/DepositOne/blob/main/.github/CONTRIBUTING.md) |
+| One logical change per commit | See [CONTRIBUTING](https://github.com/Bvitriak/DepositOne/blob/main/.github/CONTRIBUTING.md) |
+| English commit messages in `<type>: <short description>` format | Examples include `feat`, `fix`, `docs`, and `refactor` |

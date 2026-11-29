@@ -1,10 +1,10 @@
 ### DepositOne
 
-- [Главная](Home)
-- [Быстрый старт](Getting-Started)
-- [Аннотация](Annotation)
-- [Требования](Requirements)
-- [Архитектура](Architecture)
-- [База данных](Database)
-- [Справочник API](API-Reference)
-- [Руководство пользователя](User-Guide)
+- [Home](Home)
+- [Getting started](Getting-Started)
+- [Project overview](Annotation)
+- [Requirements](Requirements)
+- [Architecture](Architecture)
+- [Database](Database)
+- [API reference](API-Reference)
+- [User guide](User-Guide)

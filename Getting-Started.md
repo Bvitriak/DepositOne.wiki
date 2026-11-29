@@ -1,101 +1,103 @@
-# Быстрый старт
+# Getting Started
 
-Пошаговая настройка от нуля до первого запуска. Всё поднимается через Docker Compose.
+Use Docker Compose to build and run the full application locally.
 
-## 1. Установите Docker
+## 1. Install Docker
 
-Нужны Docker и Docker Compose (входит в Docker Desktop). Docker Desktop должен быть запущен. Проверка версий:
+Install Docker and Docker Compose. Docker Desktop includes both and must be running if you use it. Check the installed versions.
 
 ```bash
 docker --version
 docker compose version
 ```
 
-## 2. Получите проект
+## 2. Clone the repository
 
 ```bash
 git clone https://github.com/Bvitriak/DepositOne.git
 cd DepositOne
 ```
 
-## 3. Создайте файл .env
+## 3. Create the environment file
 
 ```bash
 cp .env.example .env
 ```
 
-Файл `.env` обязателен: без него база не пройдёт проверку здоровья и сервисы не стартуют.
+Compose uses this file to configure PostgreSQL and the application services.
 
-## 4. Заполните .env
+## 4. Configure the environment
 
-Откройте `.env` и замените все значения `change-me` на свои. Пример:
+Replace every `change-me` value in `.env` with a local value. See [Environment variables](#environment-variables) for each setting.
 
-```
+```dotenv
 POSTGRES_DB=depositone
 POSTGRES_USER=depositone
-POSTGRES_PASSWORD=StrongPass123
-REPLICATION_PASSWORD=StrongReplica123
-JWT_SECRET=6f1c2b9a4e7d0f3a8c5b1e9d2a4f6c8b
+POSTGRES_PASSWORD=<local database password>
+REPLICATION_PASSWORD=<local replication password>
+JWT_SECRET=<generated signing secret>
 ```
 
-`JWT_SECRET` должен быть длинной случайной строкой. Сгенерировать можно так:
+Generate a random value for `JWT_SECRET` with this command.
 
 ```bash
 openssl rand -hex 32
 ```
 
-## 5. Соберите и запустите
+## 5. Build and start
 
 ```bash
 docker compose up --build
 ```
 
-При первом запуске собираются образы, стартует Master, создаётся схема и тестовые данные (`init.sql`, `seed.sql`), затем реплика делает базовую копию через `pg_basebackup` и поднимается как standby. Это занимает 1-2 минуты.
+On the first run, Compose builds the images, starts the primary database, and loads the schema and sample data from `init.sql` and `seed.sql`. The replica takes a base backup with `pg_basebackup` and starts in standby mode. Allow one to two minutes and watch the logs until the services are ready.
 
-## 6. Откройте приложение
+## 6. Open the application
 
-Перейдите на `http://localhost:8080`, зарегистрируйте аккаунт на странице регистрации и войдите.
+Open `http://localhost:8080`, create an account, and sign in.
 
-## Переменные окружения
+## Environment variables
 
-| Переменная | Назначение |
+Use [.env.example](https://github.com/Bvitriak/DepositOne/blob/main/.env.example) as the template for `.env`.
+
+| Variable | Purpose |
 | --- | --- |
-| POSTGRES_DB | Имя базы данных |
-| POSTGRES_USER | Пользователь базы |
-| POSTGRES_PASSWORD | Пароль пользователя базы |
-| REPLICATION_PASSWORD | Пароль роли репликации |
-| JWT_SECRET | Секрет для подписи JWT (общий для сервисов) |
+| POSTGRES_DB | Database name |
+| POSTGRES_USER | Database user |
+| POSTGRES_PASSWORD | Database user password |
+| REPLICATION_PASSWORD | Replication role password |
+| JWT_SECRET | JWT signing secret shared by the services |
 
-## Порты
+## Ports
 
-| Сервис | Внешний порт | Назначение |
+| Service | Host port | Purpose |
 | --- | --- | --- |
-| frontend (Nginx) | 8080 | Веб-интерфейс и шлюз API |
-| core (FastAPI) | 8002 | Сервис бизнес-логики |
-| supporting (Flask) | 8001 | Вспомогательный сервис |
-| db (Master) | 5432 | Основная база данных |
-| db_replica (Slave) | 5433 | Реплика только для чтения |
+| frontend (Nginx) | 8080 | Web UI and API gateway |
+| core (FastAPI) | 8002 | Business logic |
+| supporting (Flask) | 8001 | Supporting service |
+| db (primary) | 5432 | Primary database |
+| db_replica (standby) | 5433 | Read-only replica |
 
-## Начальные данные
+## Seed data
 
-При первом запуске база наполняется тестовыми данными из `database/seed.sql`: пользователь `admin` (email `admin@depositone.com`, пароль хранится как bcrypt хеш), 5 вкладчиков, 6 вкладов и 3 договора. Для входа зарегистрируйте свой аккаунт.
+On first startup, [database/seed.sql](https://github.com/Bvitriak/DepositOne/blob/main/database/seed.sql) adds an `admin` user (`admin@depositone.com`) with a bcrypt password hash, five depositors, six deposits, and three contracts. Register your own account to sign in.
 
-## Полезные команды
+## Useful commands
 
 ```bash
-docker compose up --build -d   # запуск в фоне
-docker compose ps              # статус контейнеров
-docker compose logs -f         # логи всех сервисов
-docker compose down            # остановка
-docker compose down -v         # остановка с полной очисткой данных БД
+docker compose up --build -d   # Start in the background
+docker compose ps              # Show container status
+docker compose logs -f         # Follow service logs
+docker compose down            # Stop the stack
+docker compose down -v         # Stop the stack and delete its database volumes
 ```
 
-## Проверка репликации
+## Verify replication
 
 ```bash
-# на Master: активные подключения репликации
+# Check active replication connections on the primary
 docker compose exec db psql -U depositone -d depositone -c "SELECT client_addr, state FROM pg_stat_replication;"
 
-# на реплике: true означает режим только для чтения
+# Check that the replica is in recovery mode
 docker compose exec db_replica psql -U depositone -d depositone -c "SELECT pg_is_in_recovery();"
 ```

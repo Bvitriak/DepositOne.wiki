@@ -1,1 +1,1 @@
-DepositOne - Богдан Витряк, ОКБИ-204Б, МТИ. Лицензия MIT.
+DepositOne · Bogdan Vitriak, OKBI-204B, Moscow Technology Institute. MIT License.
